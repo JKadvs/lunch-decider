@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>今天中午吃什么？</title>
+    <!-- 字体是渐进增强：拿不到时退回 Segoe UI / 系统中文，排版骨架不变 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <!-- 首屏保护：样式与脚本就绪前不画未上妆的页面，避免启动瞬间闪一下旧样式 -->
+    <style>
+        html {
+            background: #f7f6f5;
+        }
+        @media (prefers-color-scheme: dark) {
+            html {
+                background: #100d0b;
+            }
+        }
+        body {
+            opacity: 0;
+        }
+        body.is-ready {
+            opacity: 1;
+            transition: opacity 0.18s ease;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            body.is-ready {
+                transition: none;
+            }
+        }
+    </style>
+    <script>
+        // 标记「脚本可用」：立体按钮挂载前先藏起原生按钮，避免先看到旧按钮再被替换
+        document.documentElement.classList.add('has-js');
+        // 兜底：即使初始化出问题，1.2s 后也把界面放出来
+        setTimeout(function () {
+            document.body.classList.add('is-ready');
+        }, 1200);
+    </script>
+</head>
+<body>
+    <div class="app">
+        <header class="app-header">
+            <div class="brand-text">
+                <h1>今天中午吃什么？</h1>
+                <p class="subtitle" id="subtitle">还没有候选项</p>
+            </div>
+            <svg class="brand-glyph" viewBox="0 0 24 24" aria-hidden="true">
+                <circle class="pip pip-1" cx="7.4" cy="7.4" r="2.15" />
+                <circle class="pip pip-2" cx="16.6" cy="7.4" r="2.15" />
+                <circle class="pip pip-3" cx="12" cy="12" r="2.15" />
+                <circle class="pip pip-4" cx="7.4" cy="16.6" r="2.15" />
+                <circle class="pip pip-5" cx="16.6" cy="16.6" r="2.15" />
+            </svg>
+        </header>
+
+        <section class="composer" aria-label="添加候选项">
+            <label class="field-label" for="new-option-input">添加一个想吃的</label>
+            <div class="input-row">
+                <input
+                    id="new-option-input"
+                    type="text"
+                    maxlength="20"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="比如：黄焖鸡"
+                />
+                <input
+                    id="new-group-input"
+                    class="group-input"
+                    type="text"
+                    maxlength="12"
+                    autocomplete="off"
+                    spellcheck="false"
+                    list="group-suggestions"
+                    placeholder="分组，可留空"
+                />
+                <div class="add-slot" id="add-slot"></div>
+                <button id="add-btn" class="add-btn" type="button">添加</button>
+            </div>
+            <datalist id="group-suggestions"></datalist>
+            <div class="chips" id="suggestion-chips" aria-label="常用建议"></div>
+        </section>
+
+        <section class="groups-card" id="groups-card" aria-label="分组开关">
+            <div class="list-head">
+                <span class="list-title">分组</span>
+                <span class="total-prob" id="group-count">0 组</span>
+            </div>
+            <ul id="group-list" class="group-list"></ul>
+            <div id="group-empty" class="empty-state empty-state--inline">
+                <p>还没有分组。添加候选项时填个分组名，这里就会多一行开关。</p>
+            </div>
+        </section>
+
+        <section class="list-card" aria-label="候选项列表">
+            <div class="list-head">
+                <span class="list-title">候选项</span>
+                <span class="total-prob" id="total-prob">合计 0%</span>
+            </div>
+
+            <ul id="option-list" class="option-list"></ul>
+
+            <div id="empty-state" class="empty-state">
+                <p>还没有候选项。上面输入想吃的，或点一个常用建议。</p>
+            </div>
+        </section>
+
+        <footer class="app-footer">
+            <div class="cta-slot" id="cta-slot"></div>
+            <button id="decide-btn" class="decide-btn" type="button">帮我决定！</button>
+            <p class="hint">关掉分组开关 = 那组不参与；点概率数字可以直接改</p>
+        </footer>
+    </div>
+
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-card">
+            <button id="close-modal" class="modal-close" type="button" aria-label="关闭">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+                </svg>
+            </button>
+            <p class="modal-title" id="modal-title">正在抽签…</p>
+            <div class="wheel-wrap" id="wheel-wrap">
+                <span class="wheel-pointer" aria-hidden="true"></span>
+                <canvas id="wheel" width="440" height="440" aria-hidden="true"></canvas>
+                <span class="wheel-hub" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                        <circle class="pip pip-1" cx="7.4" cy="7.4" r="2.15" />
+                        <circle class="pip pip-2" cx="16.6" cy="7.4" r="2.15" />
+                        <circle class="pip pip-3" cx="12" cy="12" r="2.15" />
+                        <circle class="pip pip-4" cx="7.4" cy="16.6" r="2.15" />
+                        <circle class="pip pip-5" cx="16.6" cy="16.6" r="2.15" />
+                    </svg>
+                </span>
+            </div>
+            <div class="result-slot">
+                <div class="spin-loader" id="spin-loader" aria-hidden="true"></div>
+                <div id="result-text" class="result-text" aria-live="polite">—</div>
+            </div>
+            <p class="result-group hidden" id="result-group">
+                <span class="result-group-dot" id="result-group-dot" aria-hidden="true"></span>
+                <span id="result-group-name"></span>
+            </p>
+            <p class="result-meta" id="result-meta"></p>
+            <div class="modal-actions">
+                <button id="again-btn" class="ghost-btn" type="button">再抽一次</button>
+                <button id="confirm-btn" class="primary-btn" type="button">这就去吃</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="fx" class="fx-canvas" aria-hidden="true"></canvas>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script src="leibox/ai-generating/bundle.js"></script>
+    <script src="leibox/spin-loader.js"></script>
+    <script src="leibox/tactile-push-button/bundle.js"></script>
+    <script src="leibox/transfer-glow/bundle.js"></script>
+    <script src="leibox/ui-kit.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>

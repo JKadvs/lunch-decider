@@ -1,0 +1,30 @@
+# 构建产物
+build/
+dist/
+*.zip
+*.exe
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 本地数据（每台机器自己的候选项列表）
+options.json
+test_options.json
+
+# 预览 / 探针 / 检查用的临时文件
+web/_shot_preview.html
+web/_probe.html
+web/_fonts.html
+.taste-skill/
+
+# 字体对比样张（体积大，属调研产物）
+font-samples/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
