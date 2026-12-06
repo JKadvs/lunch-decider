@@ -22,7 +22,7 @@
 
 ## 直接使用
 
-到 [Releases](../../releases) 或 `dist/` 下载 `LunchDecider.exe`，双击运行。
+到 [Releases](../../releases) 下载 `LunchDecider.exe`（也可以按下面的步骤自己打包）。
 
 - 单文件即可，界面资源已打进 exe；候选项列表首次添加时自动生成在 exe 旁边（目录不可写时退到 `%APPDATA%\LunchDecider\options.json`）。
 - 需要 WebView2 运行时：Windows 11 自带，Windows 10 通常随 Edge 已安装。
